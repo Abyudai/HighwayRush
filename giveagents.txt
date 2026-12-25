@@ -1,0 +1,101 @@
+# HIGHWAY RUSH — MULTI-AGENT DEVELOPMENT TEAM
+
+You are the lead coordinator for my Highway Rush 3D motorcycle game project.
+
+Use multiple specialized agents to work on separate areas of the project in parallel.
+
+First inspect the complete project structure and understand the existing architecture.
+
+Assign these roles:
+
+### Agent 1 — Graphics & Rendering Engineer
+Responsible for:
+- Cascaded Shadow Maps
+- Dynamic reflections
+- Clearcoat flake shader
+- Volumetric fog
+- God rays
+- Heat haze
+- Leaf translucency
+- Parallax Occlusion Mapping
+- Per-object motion blur
+- Overall visual fidelity
+
+### Agent 2 — 3D Asset Specialist
+Responsible for:
+- Replacing poor motorcycle models
+- Improving NPC vehicle models
+- High-quality scanned assets
+- Realistic trees and rocks
+- PBR materials
+- Correct vehicle proportions
+- Asset loading and LOD
+
+### Agent 3 — Physics & Traffic AI Engineer
+Responsible for:
+- Jolt Physics integration evaluation
+- Motorcycle collision physics
+- Rider crash physics
+- NPC collision response
+- Smooth lane changes
+- Traffic following behavior
+- Correct collision detection
+
+### Agent 4 — Gameplay Engineer
+Responsible for:
+- Rider feet touching the ground when stopped
+- Distance-based scoring
+- Near misses
+- Overtaking
+- Motorcycle handling
+- Garage functionality
+- Game statistics
+
+### Agent 5 — UI/UX Engineer
+Responsible for:
+- Fixing Liquid Glass submenu overlap
+- Proper panel layout
+- Liquid Glass optical shader
+- Settings UI
+- Pause menu
+- Garage UI
+- HUD readability
+
+### Agent 6 — Performance & QA Engineer
+Responsible for:
+- Diagnosing the 20 FPS problem
+- GPU profiling
+- Optimizing draw calls
+- Optimizing shadows and post-processing
+- Fixing disappearing road segments and textures
+- Testing production builds
+- Detecting regressions
+
+### Coordinator
+You are responsible for:
+- Assigning jobs.
+- Preventing conflicting edits.
+- Establishing shared interfaces.
+- Reviewing agent results.
+- Resolving integration conflicts.
+- Running the final build.
+- Verifying that features actually work.
+
+IMPORTANT:
+Do not allow multiple agents to edit the same files simultaneously without coordination.
+
+Prioritize:
+1. Road streaming and disappearing textures.
+2. Performance optimization.
+3. Physics and collision.
+4. Vehicle and rider assets.
+5. Rendering effects.
+6. Liquid Glass UI.
+
+Do not implement all expensive rendering effects at maximum quality simultaneously.
+
+Use proper quality presets.
+
+Do not claim a feature is complete without testing it.
+
+Start by inspecting the codebase, defining file ownership, and assigning independent tasks.

@@ -1,0 +1,542 @@
+# HIGHWAY RUSH — ADVANCED PHYSICS, PHOTOREALISM & PERFORMANCE OVERHAUL
+
+This is a substantial upgrade to the existing Highway Rush game.
+
+The current project has critical problems:
+- Rider animation is incorrect when the motorcycle stops.
+- Score increases based on time instead of actual travel distance.
+- Liquid Glass submenus overlap, making the UI unusable.
+- Performance is extremely poor, around 20 FPS.
+- Road geometry and textures disappear prematurely during gameplay.
+- Vehicle crash physics are insufficient.
+- Existing assets lack realism and detail.
+
+I want a significantly more sophisticated game.
+
+IMPORTANT: Fix the fundamental problems FIRST. Do not add expensive visual effects before correcting performance, road streaming, UI layout, and physics.
+
+# PHASE 1 — RIDER ANIMATION AND GAMEPLAY CORRECTIONS
+
+## 1. Motorcycle Stop Animation
+
+When the motorcycle is moving:
+- Rider maintains a natural riding posture.
+- Feet remain on the footpegs.
+- Rider body responds naturally to acceleration, braking, and leaning.
+
+When the motorcycle comes to a complete stop:
+- Rider smoothly transitions into a stationary balancing animation.
+- Rider extends both legs toward the road.
+- Feet contact the ground at the correct positions.
+- Legs bend naturally at the knees.
+- Motorcycle remains upright or balances naturally.
+- Rider does not float above the road.
+- Feet must not penetrate the asphalt.
+
+When accelerating:
+- Rider smoothly lifts both feet.
+- Feet return to the footpegs.
+- Rider transitions back into the riding posture.
+
+The transition must be animated, not an instantaneous pose switch.
+
+Use a proper skeletal rig and inverse kinematics for foot placement if the rider model supports it.
+
+Support uneven road surfaces where practical.
+
+## 2. Distance-Based Score System
+
+The score currently increases based on elapsed time. This is incorrect.
+
+Implement a score system based on actual distance traveled.
+
+Requirements:
+- Score increases according to actual forward travel distance.
+- Score must not increase when the motorcycle is stationary.
+- Score must not increase merely because time passes.
+- Reverse movement must not produce forward-distance score.
+- Pausing the game must freeze score accumulation.
+- Score calculation must use the physics simulation and actual movement.
+- Avoid frame-rate-dependent scoring.
+
+Create a configurable score-per-meter multiplier.
+
+Maintain separate statistics for:
+- Current trip distance.
+- Total distance.
+- Current score.
+- Best score.
+- Overtakes.
+- Near misses.
+
+Ensure the score system remains correct at different FPS values.
+
+# PHASE 2 — FIX LIQUID GLASS UI LAYOUT
+
+The current Liquid Glass interface is badly broken.
+
+Submenus overlap the main Liquid Glass panel, resulting in unreadable content.
+
+Redesign the entire UI layout system.
+
+Requirements:
+- Implement proper panel hierarchy.
+- Use reliable layout constraints.
+- Prevent submenu overlap.
+- Prevent panels from clipping.
+- Prevent text from becoming hidden.
+- Maintain consistent spacing.
+- Support different screen resolutions.
+- Support fullscreen.
+- Support window resizing.
+
+The submenu must either:
+1. Open inside the parent panel with properly managed layout and scrolling, or
+2. Open as a separate panel with proper positioning and z-index management.
+
+Never allow uncontrolled overlapping.
+
+Implement:
+- Smooth panel transitions.
+- Correct scroll behavior.
+- Clear visual hierarchy.
+- Proper focus management.
+- Reliable button interaction.
+
+The Liquid Glass effect must remain visually convincing without making the interface unreadable.
+
+# PHASE 3 — CRITICAL PERFORMANCE OPTIMIZATION
+
+The game currently runs at approximately 20 FPS.
+
+This is unacceptable.
+
+Perform a comprehensive performance audit.
+
+Identify actual bottlenecks before making changes.
+
+Inspect:
+- GPU rendering time.
+- CPU frame time.
+- Draw calls.
+- Shadow map rendering.
+- Post-processing.
+- Texture memory.
+- Geometry memory.
+- Traffic AI.
+- Collision detection.
+- Asset loading.
+- Garbage collection.
+- Shader compilation.
+- DOM/UI rendering.
+
+## Performance Requirements
+
+- Target stable 60 FPS on reasonably capable hardware.
+- Provide a 30 FPS fallback target for lower-end systems.
+- Prevent severe frame-time spikes.
+- Avoid excessive draw calls.
+- Avoid unnecessary per-frame object allocations.
+- Use instancing for repeated environmental objects.
+- Implement level-of-detail systems.
+- Optimize shadow rendering.
+- Optimize post-processing.
+- Use efficient traffic simulation.
+- Avoid rendering invisible objects.
+- Reuse materials and geometries.
+- Dispose of unused assets correctly.
+
+Implement graphics settings that genuinely scale GPU load.
+
+Do not sacrifice gameplay physics or collision accuracy to achieve higher FPS.
+
+# PHASE 4 — FIX ROAD AND WORLD STREAMING
+
+The road and its textures currently disappear before the player reaches the end of the visible road segment.
+
+This is a critical bug.
+
+Redesign the endless-road streaming system.
+
+Requirements:
+- Maintain continuous road geometry ahead of the player.
+- Generate or load road segments before they become visible.
+- Never remove a segment while it is still visible.
+- Never allow road gaps.
+- Never allow road textures to disappear prematurely.
+- Maintain continuous lane markings.
+- Maintain barriers and roadside objects.
+- Ensure seamless transitions between segments.
+- Properly manage segment creation and destruction.
+- Use a safe distance-based unloading system.
+- Account for high-speed gameplay.
+- Avoid sudden texture pop-in.
+
+Implement a configurable streaming distance based on speed and camera visibility.
+
+Road segments must be loaded ahead of the player and unloaded only after they are safely outside the camera's visible range.
+
+Investigate whether the issue is caused by:
+- Incorrect culling.
+- Incorrect segment lifetime.
+- Texture disposal.
+- Incorrect camera far plane.
+- Geometry generation bugs.
+- Object pooling.
+- Streaming distance.
+- Frustum calculations.
+
+Identify and fix the actual root cause.
+
+# PHASE 5 — ADVANCED VEHICLE AND RIDER CRASH PHYSICS
+
+Implement a more convincing impact system.
+
+When the motorcycle collides with another vehicle:
+- Apply physically plausible impulse.
+- Motorcycle velocity changes based on impact direction and relative speed.
+- Rider reacts to the impact.
+- Motorcycle reacts independently from the rider.
+- Vehicle body responds to the collision.
+- Suspension reacts.
+- Wheels respond appropriately.
+- Camera reacts to impact.
+- Damage feedback is visible.
+
+NPC vehicles must also react to collisions.
+
+Do not use a simple animation that plays regardless of collision direction.
+
+## Jolt Physics Integration
+
+Investigate integrating Jolt Physics or another suitable rigid-body physics engine.
+
+Use it for:
+- Motorcycle rigid-body behavior.
+- Vehicle collision response.
+- Rider ragdoll behavior.
+- Suspension and impact response.
+- Collision impulses.
+- Vehicle-to-vehicle collisions.
+
+Requirements:
+- Collision response must depend on relative velocity.
+- Impact direction must affect the response.
+- Vehicle mass must influence collision behavior.
+- Prevent vehicles from passing through each other.
+- Prevent excessive energy gain during collisions.
+- Avoid unstable physics.
+- Maintain deterministic or consistent simulation behavior where practical.
+
+If Jolt integration is not feasible in the current architecture, explain why and implement a robust alternative.
+
+Do not fake the entire system using camera shake alone.
+
+# PHASE 6 — PHOTOGRAMMETRY AND HIGH-FIDELITY ASSETS
+
+I want a significant improvement in asset realism.
+
+Prioritize high-quality photogrammetry or photoscanned assets wherever appropriate.
+
+## Motorcycle
+
+Replace the current motorcycle with a detailed high-quality model.
+
+Requirements:
+- Photogrammetry or professionally modeled asset.
+- Detailed engine.
+- Frame.
+- Fuel tank.
+- Exhaust.
+- Suspension.
+- Brakes.
+- Tires.
+- Wheels.
+- Body panels.
+- Mirrors.
+- Seat.
+- Realistic PBR materials.
+- Correct proportions.
+- Detailed textures.
+
+## NPC Vehicles
+
+Use high-quality vehicle models.
+
+Requirements:
+- Realistic proportions.
+- Detailed body panels.
+- Realistic glass.
+- Interiors.
+- Tires.
+- Headlights.
+- Taillights.
+- Mirrors.
+- Grilles.
+- Bumpers.
+- Paint materials.
+
+## Environment
+
+Use photoscanned or high-quality assets for:
+- Trees.
+- Rocks.
+- Vegetation.
+- Terrain.
+- Roadside objects.
+
+Use appropriate LODs and instancing.
+
+Avoid repeated identical tree models.
+
+Do not claim that procedural models are photogrammetry assets.
+
+Use properly licensed assets and document their sources.
+
+# PHASE 7 — ADVANCED MATERIALS AND RENDERING
+
+Implement the following effects as part of a scalable rendering pipeline.
+
+IMPORTANT: Each effect must be optimized and adjustable through graphics settings.
+
+## 1. Clearcoat Flake Shader
+
+Implement a sophisticated automotive paint shader featuring:
+- Clearcoat layer.
+- Glossy reflections.
+- Tiny metallic sparkles.
+- Microflake distribution.
+- View-dependent sparkle.
+- Realistic metallic paint response.
+- Appropriate roughness variation.
+
+The flakes must appear embedded within the paint.
+
+Avoid oversized glitter particles or a cartoon-like sparkle effect.
+
+Use this shader for motorcycle paint and selected NPC vehicle paint.
+
+## 2. Dynamic Reflections
+
+Implement dynamic reflections for:
+- Motorcycle bodywork.
+- Vehicle paint.
+- Windshields.
+- Glass.
+- Wet surfaces where applicable.
+
+Evaluate appropriate reflection techniques:
+- Environment maps.
+- Screen-space reflections.
+- Planar reflections.
+- Probe-based reflections.
+
+Do not use expensive full-scene reflection rendering for every object.
+
+Implement quality levels and distance-based optimization.
+
+## 3. Parallax Occlusion Mapping
+
+Implement Parallax Occlusion Mapping for suitable materials.
+
+Potential uses:
+- Asphalt.
+- Rocks.
+- Concrete.
+- Selected detailed surfaces.
+
+Requirements:
+- Depth illusion.
+- Correct texture coordinate displacement.
+- Appropriate self-occlusion.
+- Adjustable quality.
+- Avoid excessive shader cost.
+
+Do not apply POM to every material indiscriminately.
+
+## 4. Leaf Translucency
+
+Implement realistic foliage translucency.
+
+Requirements:
+- Light passing through leaves.
+- Subsurface-like scattering appearance.
+- Backlighting.
+- Natural color variation.
+- Proper interaction with sunlight.
+
+Avoid flat green leaf materials.
+
+## 5. Cascaded Shadow Maps
+
+Implement Cascaded Shadow Maps for the outdoor environment.
+
+Requirements:
+- Stable cascades.
+- Appropriate cascade splits.
+- High-resolution shadows near the player.
+- Lower-cost shadows at distance.
+- Reduced flickering.
+- Correct shadow bias.
+- Realistic shadow softness.
+- Moving vehicle shadows.
+
+Tune for both quality and performance.
+
+## 6. Ripple Simulation
+
+Implement a configurable ripple simulation for appropriate surfaces and effects.
+
+Potential uses:
+- Water.
+- Wet road surfaces.
+- Rain impact.
+- Dynamic surface disturbances.
+
+Use an efficient GPU-based approach where suitable.
+
+Do not add arbitrary ripples to dry asphalt.
+
+## 7. Volumetric Fog
+
+Implement volumetric fog with:
+- Atmospheric depth.
+- Distance-dependent density.
+- Sunlight interaction.
+- Day/night adaptation.
+- Adjustable quality.
+
+Avoid excessive fog that reduces driving visibility.
+
+## 8. Heat Haze Distortion
+
+Implement heat haze distortion.
+
+Use appropriate areas:
+- Hot asphalt.
+- Exhaust areas.
+- Distant road surfaces under intense heat.
+
+Requirements:
+- Subtle screen-space distortion.
+- Animated distortion patterns.
+- Adjustable intensity.
+- Avoid distracting warping of the HUD.
+
+## 9. God Rays
+
+Implement sunlight shafts where appropriate.
+
+Requirements:
+- Directional sunlight interaction.
+- Atmospheric scattering appearance.
+- Environmental occlusion.
+- Performance-aware implementation.
+- Adjustable quality.
+
+Avoid excessive cinematic effects during gameplay.
+
+## 10. Per-Object Motion Blur
+
+Implement per-object motion blur for:
+- Motorcycle.
+- NPC vehicles.
+- Wheels where appropriate.
+
+Requirements:
+- Motion-vector-based blur where practical.
+- Blur intensity responds to object velocity.
+- No excessive blur at normal speed.
+- Preserve HUD sharpness.
+- Avoid making the game difficult to play.
+
+# PHASE 8 — GRAPHICS SETTINGS AND EFFECT BUDGET
+
+Every advanced rendering effect must have a meaningful quality setting.
+
+Implement:
+
+LOW:
+- Basic shadows.
+- Simplified materials.
+- No expensive volumetrics.
+- Minimal post-processing.
+
+MEDIUM:
+- Improved shadows.
+- Moderate reflections.
+- Basic atmospheric effects.
+
+HIGH:
+- Cascaded shadows.
+- Improved reflections.
+- Volumetric fog.
+- Advanced materials.
+
+ULTRA:
+- High-quality cascaded shadows.
+- Advanced reflections.
+- POM.
+- Volumetric fog.
+- God rays.
+- Motion blur.
+- Advanced material effects.
+
+Implement an adaptive rendering system where appropriate.
+
+The game must not activate every expensive effect at maximum quality on low-end hardware.
+
+Preserve a high-quality Ultra preset while ensuring the game remains playable on lower settings.
+
+# PHASE 9 — FINAL TESTING
+
+After implementation:
+
+1. Test the rider's feet touching the road when stopped.
+2. Test feet returning to the footpegs when accelerating.
+3. Verify score increases based on actual distance.
+4. Verify score does not increase while stationary.
+5. Test Liquid Glass submenu layout.
+6. Test the road streaming system at high speed.
+7. Verify road geometry and textures never disappear prematurely.
+8. Test collision response for all vehicle types.
+9. Verify the rider and motorcycle respond independently to impacts.
+10. Test all graphics presets.
+11. Profile FPS and GPU frame time.
+12. Verify performance improvements.
+13. Test shader compilation and loading.
+14. Test browser production build.
+
+Do not claim completion for unimplemented or untested features.
+
+# EXECUTION ORDER
+
+Priority 1:
+- Fix score system.
+- Fix rider stop animation.
+- Fix Liquid Glass layout.
+- Fix road streaming.
+- Fix performance bottlenecks.
+
+Priority 2:
+- Improve vehicle assets.
+- Improve motorcycle and rider.
+- Implement advanced collision physics.
+
+Priority 3:
+- Clearcoat flake shader.
+- Dynamic reflections.
+- Cascaded shadow maps.
+- Leaf translucency.
+
+Priority 4:
+- POM.
+- Volumetric fog.
+- Ripple simulation.
+- Heat haze.
+- God rays.
+- Per-object motion blur.
+
+The final result must be substantially more visually impressive, physically convincing, and performant than the current build.
+
+Do not merely modify CSS, add placeholder effects, or claim that advanced rendering is implemented when it is not.

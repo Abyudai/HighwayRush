@@ -1,0 +1,34 @@
+You are continuing development of my existing Three.js motorcycle game, Highway Rush.
+
+OpenCode reached its usage limit, so I am continuing development using Antigravity CLI.
+
+IMPORTANT:
+Do not rebuild the project.
+Do not overwrite existing files unnecessarily.
+Do not implement any new features yet.
+
+First inspect the complete existing project.
+
+Analyze:
+- Project architecture
+- Motorcycle physics and steering
+- Traffic AI
+- Road and junction generation
+- Procedural environment placement
+- Collision system
+- Scoring system
+- Speedometer, RPM, gears, and odometer
+- Day/night cycle and shadows
+- UI and settings
+- Existing bugs and unfinished features
+
+Check the current Git status if Git is initialized.
+
+Then provide:
+1. A summary of the current game.
+2. A list of existing bugs.
+3. Which requested features are already implemented.
+4. Which features are incomplete.
+5. A prioritized implementation plan.
+
+Do not modify files during this analysis.

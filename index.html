@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#05070b" />
+    <title>Highway Rush</title>
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <style>
+      /* Critical boot styles: the loading screen paints before the app bundle. */
+      html, body { margin: 0; height: 100%; background: #05070b; overflow: hidden; }
+      #loading-screen {
+        position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 22px; color: #eef2f8;
+        font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+        background:
+          radial-gradient(900px 520px at 50% 38%, rgba(56, 108, 168, 0.32), transparent 70%),
+          linear-gradient(180deg, #070b13 0%, #04060a 100%);
+        transition: opacity 0.55s ease, visibility 0.55s ease;
+      }
+      #loading-screen.done { opacity: 0; visibility: hidden; pointer-events: none; }
+      .loading-brand { display: flex; align-items: center; gap: 14px; }
+      .loading-mark {
+        width: 42px; height: 42px; border-radius: 12px;
+        background: linear-gradient(135deg, #f7f9fc, #a9c6e6 55%, #4d7fb5);
+        box-shadow: 0 0 36px rgba(128, 178, 235, 0.35);
+        display: grid; place-items: center; color: #08111c; font-weight: 800; font-size: 18px; letter-spacing: -0.06em;
+      }
+      .loading-title { font-size: 15px; letter-spacing: 0.34em; font-weight: 600; text-transform: uppercase; }
+      .loading-bar { width: min(280px, 56vw); height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+      .loading-bar span {
+        display: block; height: 100%; width: 38%; border-radius: inherit;
+        background: linear-gradient(90deg, rgba(255,255,255,0), #dbe9fb, rgba(255,255,255,0));
+        animation: loading-sweep 1.15s ease-in-out infinite;
+      }
+      .loading-copy { font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: rgba(222, 232, 246, 0.55); }
+      @keyframes loading-sweep { 0% { transform: translateX(-110%); } 100% { transform: translateX(300%); } }
+    </style>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="ui-liquid menu-mode">
+    <div id="loading-screen" role="status" aria-live="polite">
+      <div class="loading-brand">
+        <span class="loading-mark" aria-hidden="true">HR</span>
+        <span class="loading-title">Highway Rush</span>
+      </div>
+      <div class="loading-bar"><span></span></div>
+      <div class="loading-copy" id="loading-copy">Building the highway</div>
+    </div>
+
+    <div id="app"></div>
+
+    <!-- Top-left: brand, live telemetry and score -->
+    <div id="hud" class="game-ui">
+      <div class="brand glass-surface">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>HIGHWAY RUSH</h1>
+          <div id="stats">-- FPS · --:--</div>
+        </div>
+      </div>
+
+      <div id="hearts-bar" class="hearts-bar glass-surface" aria-label="Health">
+        <span class="heart active" aria-hidden="true">♥</span>
+        <span class="heart active" aria-hidden="true">♥</span>
+        <span class="heart active" aria-hidden="true">♥</span>
+      </div>
+
+      <section class="score-card glass-surface" aria-label="Score">
+        <div class="score-main">
+          <span class="hud-label">SCORE</span>
+          <strong id="score-value">0</strong>
+        </div>
+        <div class="score-best">
+          <span class="hud-label">BEST</span>
+          <strong id="best-value">0</strong>
+        </div>
+        <div class="score-stats">
+          <div class="stat"><span class="hud-label">TRIP</span><b id="trip-km">0.00</b><small>km</small></div>
+          <div class="stat"><span class="hud-label">TOTAL</span><b id="life-km">0.00</b><small>km</small></div>
+          <div class="stat"><span class="hud-label">OVERTAKES</span><b id="overtake-count">0</b></div>
+          <div class="stat"><span class="hud-label">NEAR MISS</span><b id="nearmiss-count">0</b></div>
+        </div>
+      </section>
+
+      <div class="hud-hint glass-surface">
+        <span class="key">W</span><span class="key">S</span> throttle / brake ·
+        <span class="key">←</span><span class="key">→</span> steer ·
+        <span class="key">Shift</span> boost ·
+        <span class="key">E</span><span class="key">Q</span> shift ·
+        <span class="key">C</span> camera
+      </div>
+    </div>
+
+    <div id="hud-actions" class="game-ui">
+      <button id="garage-button" class="icon-button glass-surface" type="button" aria-label="Open garage" title="Garage & Rider (G)" data-open-garage>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm14 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6.5 11l2-4h5l2 2h3v2h-4l-1.5-1.5H9.6L8 11H6.5Z"/></svg>
+      </button>
+      <button id="reset-camera-button" class="icon-button glass-surface" type="button" aria-label="Reset camera" title="Reset camera (R)" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7Z"/></svg>
+      </button>
+      <button id="pause-button" class="icon-button glass-surface" type="button" aria-label="Pause game" title="Pause (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      </button>
+      <button id="settings-button" class="icon-button glass-surface" type="button" aria-label="Open settings" title="Settings" data-open-settings>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.6-2-3.4-2.5 1a7.8 7.8 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.8 7.8 0 0 0-1.7 1l-2.5-1-2 3.4L6.4 11a7.8 7.8 0 0 0 0 2l-2 1.6 2 3.4 2.5-1a7.8 7.8 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.8 7.8 0 0 0 1.7-1l2.5 1 2-3.4-2-1.6ZM13 15.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z"/></svg>
+      </button>
+    </div>
+
+    <!-- Floating award feed (near misses etc.) -->
+    <div id="event-feed" class="game-ui" aria-live="polite"></div>
+
+    <!-- Racing dashboard: speedometer, tachometer, gear and shift light -->
+    <div id="dashboard" class="game-ui glass-surface" aria-label="Dashboard">
+      <div class="speedo">
+        <svg id="speed-gauge" viewBox="0 0 200 172" role="img" aria-label="Speedometer">
+          <path id="gauge-arc-bg" class="gauge-arc-bg" d="" />
+          <path id="gauge-arc-value" class="gauge-arc-value" d="" />
+          <g id="gauge-ticks"></g>
+          <line id="speed-needle" class="gauge-needle" x1="100" y1="100" x2="100" y2="30" />
+          <circle class="gauge-hub" cx="100" cy="100" r="8" />
+        </svg>
+        <div class="speed-readout">
+          <strong id="speed-value">0</strong>
+          <span>km/h</span>
+        </div>
+      </div>
+
+      <div class="cluster">
+        <div class="cluster-top">
+          <div class="gear-box">
+            <span class="hud-label">GEAR</span>
+            <strong id="gear-value">N</strong>
+            <span id="trans-mode" class="badge">AUTO</span>
+          </div>
+          <div class="rpm-box" id="rpm-box">
+            <div class="rpm-head">
+              <span class="hud-label">RPM</span>
+              <strong id="rpm-value">1300</strong>
+              <span id="shift-light" class="shift-light">SHIFT</span>
+            </div>
+            <div class="rpm-track" aria-hidden="true">
+              <div id="rpm-fill" class="rpm-fill"></div>
+              <div id="rpm-redzone" class="rpm-redzone"></div>
+            </div>
+          </div>
+        </div>
+        <div class="cluster-bottom">
+          <div class="pedal-meter" aria-hidden="true">
+            <span class="hud-label">PWR</span>
+            <div class="pedal-track"><div id="throttle-fill" class="pedal-fill throttle"></div></div>
+          </div>
+          <div class="pedal-meter" aria-hidden="true">
+            <span class="hud-label">BRK</span>
+            <div class="pedal-track"><div id="brake-fill" class="pedal-fill brake"></div></div>
+          </div>
+          <div class="pedal-meter" aria-hidden="true">
+            <span class="hud-label">BST</span>
+            <div class="pedal-track"><div id="boost-fill" class="pedal-fill boost"></div></div>
+          </div>
+          <div class="dash-indicators" aria-hidden="true">
+            <span id="dash-ind-left" class="dash-ind">◀</span>
+            <span id="dash-bike-name" class="dash-bike-name">H2R</span>
+            <span id="dash-ind-right" class="dash-ind">▶</span>
+          </div>
+          <div id="junction-indicator" class="junction-indicator" hidden>
+            <span id="junction-light" class="junction-dot"></span>
+            <span id="junction-label">SIGNAL</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Touch controls: shown automatically on touch devices -->
+    <div id="touch-controls" class="game-ui">
+      <div id="steer-pad" aria-label="Touch steering pad">
+        <div class="steer-track">
+          <span class="steer-center"></span>
+          <div id="steer-knob" class="steer-knob"></div>
+        </div>
+        <span class="pad-label">STEER</span>
+      </div>
+      <div class="pedals">
+        <div class="shift-pedals">
+          <button id="touch-shift-down" class="touch-btn shift glass-surface" type="button" aria-label="Shift down">−</button>
+          <button id="touch-shift-up" class="touch-btn shift glass-surface" type="button" aria-label="Shift up">+</button>
+        </div>
+        <button id="touch-boost" class="touch-btn boost glass-surface" type="button" aria-label="Speed boost">BOOST</button>
+        <button id="touch-brake" class="touch-btn brake glass-surface" type="button" aria-label="Brake">BRAKE</button>
+        <button id="touch-gas" class="touch-btn gas glass-surface" type="button" aria-label="Throttle">GAS</button>
+      </div>
+    </div>
+
+    <!-- Settings drawer -->
+    <aside id="settings-panel" class="panel glass-surface" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1" hidden>
+      <header class="panel-header">
+        <div>
+          <span class="eyebrow">GAME OPTIONS</span>
+          <h2 id="settings-title">Settings</h2>
+        </div>
+        <button id="close-settings" class="icon-button small" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="panel-body">
+        <section class="setting-group">
+          <div class="setting-title">Display</div>
+          <label class="select-row" for="display-mode">
+            <span>Window mode</span>
+            <select id="display-mode">
+              <option value="windowed">Windowed</option>
+              <option value="borderless">Borderless fullscreen</option>
+              <option value="fullscreen">Fullscreen</option>
+            </select>
+          </label>
+          <label class="select-row" for="resolution-select">
+            <span>Resolution</span>
+            <select id="resolution-select">
+              <option value="1280x720">1280 × 720</option>
+              <option value="1600x900">1600 × 900</option>
+              <option value="1920x1080">1920 × 1080</option>
+              <option value="2560x1440">2560 × 1440</option>
+            </select>
+          </label>
+          <div id="display-hint" class="setting-hint">Resolution applies to the Windows desktop app. In the browser, fullscreen uses your display’s native resolution.</div>
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Graphics quality</div>
+          <div class="segmented" id="quality-buttons">
+            <button type="button" data-quality="low">Low</button>
+            <button type="button" data-quality="medium">Medium</button>
+            <button type="button" data-quality="high">High</button>
+            <button type="button" data-quality="ultra">Ultra</button>
+          </div>
+          <div id="postfx-summary" class="setting-hint">Loading pipeline…</div>
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Shadow quality</div>
+          <div class="segmented compact" id="shadow-buttons">
+            <button type="button" data-shadow="auto">Auto</button>
+            <button type="button" data-shadow="off">Off</button>
+            <button type="button" data-shadow="low">Low</button>
+            <button type="button" data-shadow="medium">Medium</button>
+            <button type="button" data-shadow="high">High</button>
+          </div>
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Interface material</div>
+          <div class="segmented" id="glass-buttons">
+            <button type="button" data-glass="standard">Standard</button>
+            <button type="button" data-glass="frosted">Frosted</button>
+            <button type="button" data-glass="liquid">Liquid</button>
+          </div>
+          <div class="setting-hint">Standard: solid matte panels. Frosted: blurred translucent glass. Liquid: real-time WebGL refraction and edge light bending.</div>
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Day–night cycle</div>
+          <label class="check-row">
+            <input id="sim-time" type="checkbox" />
+            <span class="switch" aria-hidden="true"></span>
+            Simulated 120-second day
+          </label>
+          <label class="range-row" for="time-slider">
+            <span>Time of day</span><output id="time-value">09:30</output>
+          </label>
+          <input id="time-slider" type="range" min="0" max="23.9" step="0.1" value="9.5" />
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Camera</div>
+          <div class="segmented" id="camera-buttons">
+            <button type="button" data-camera="chase">Chase</button>
+            <button type="button" data-camera="first">Rider</button>
+            <button type="button" data-camera="orbit">Orbit</button>
+          </div>
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Audio</div>
+          <label class="range-row" for="volume-slider">
+            <span>Master volume</span><output id="volume-value">35%</output>
+          </label>
+          <input id="volume-slider" type="range" min="0" max="100" value="35" />
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Traffic &amp; scenery</div>
+          <label class="range-row" for="traffic-slider">
+            <span>Traffic density</span><output id="traffic-value">100%</output>
+          </label>
+          <input id="traffic-slider" type="range" min="20" max="150" value="100" />
+          <label class="range-row" for="vegetation-slider">
+            <span>Vegetation density</span><output id="vegetation-value">100%</output>
+          </label>
+          <input id="vegetation-slider" type="range" min="20" max="150" value="100" />
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Riding</div>
+          <label class="select-row" for="transmission-mode">
+            <span>Transmission</span>
+            <select id="transmission-mode">
+              <option value="auto">Automatic (6-speed)</option>
+              <option value="manual">Manual (E / Q)</option>
+            </select>
+          </label>
+          <label class="select-row" for="throttle-mode">
+            <span>Throttle</span>
+            <select id="throttle-mode">
+              <option value="auto">Auto-cruise + W boost</option>
+              <option value="manual">Manual only (hold W)</option>
+            </select>
+          </label>
+          <label class="select-row" for="gauge-speed">
+            <span>Speedometer max</span>
+            <select id="gauge-speed">
+              <option value="240">240 km/h</option>
+              <option value="280">280 km/h</option>
+              <option value="320">320 km/h</option>
+              <option value="360">360 km/h</option>
+            </select>
+          </label>
+          <label class="select-row" for="collision-mode">
+            <span>Collision strictness</span>
+            <select id="collision-mode">
+              <option value="forgiving">Forgiving</option>
+              <option value="standard">Standard</option>
+              <option value="strict">Strict</option>
+            </select>
+          </label>
+          <label class="select-row" for="steering-mode">
+            <span>Steering controls</span>
+            <select id="steering-mode">
+              <option value="both">Keyboard + touch</option>
+              <option value="keyboard">Keyboard only</option>
+              <option value="swipe">Touch only</option>
+            </select>
+          </label>
+          <label class="check-row">
+            <input id="gyro-toggle" type="checkbox" />
+            <span class="switch" aria-hidden="true"></span>
+            Tilt steering (gyroscope)
+          </label>
+          <button id="reset-odometer" class="wide-button" type="button">Reset trip odometer</button>
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">About</div>
+          <div id="about-info" class="setting-hint">Highway Rush · WebGL 2 · Three.js. Procedural vehicles and WebAudio synthesis; no external assets are downloaded.</div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Pause overlay -->
+    <div id="pause-overlay" class="overlay" hidden>
+      <div class="overlay-card glass-surface">
+        <span class="eyebrow">RIDE PAUSED</span>
+        <h2>The road can wait.</h2>
+        <p>Your run is frozen exactly where you left it. Resume when you’re ready.</p>
+        <div class="menu-actions">
+          <button id="resume-button" class="primary" type="button">Resume Ride</button>
+          <button id="pause-garage-button" type="button" data-open-garage>Garage &amp; Rider</button>
+          <button id="pause-settings-button" type="button" data-open-settings>Settings</button>
+          <button id="restart-button" type="button">Restart Ride</button>
+          <button id="main-menu-button" type="button">Main Menu</button>
+        </div>
+        <div class="overlay-hint">Press <span class="key">Esc</span> to resume</div>
+      </div>
+    </div>
+
+    <!-- Main menu (showcase mode) -->
+    <div id="menu-overlay" class="overlay menu-overlay" hidden>
+      <div class="menu-layout">
+        <section class="menu-hero glass-surface">
+          <div class="menu-brand">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="eyebrow">HIGHWAY RUSH</span>
+          </div>
+          <h1 class="menu-title">Chase the<br /><span>horizon.</span></h1>
+          <p class="menu-lede">
+            An endless motorcycle run through live junctions, shifting weather-light and dense highway traffic.
+            Pick a machine, hold your line, and stay clear of everything that moves.
+          </p>
+
+          <div class="menu-primary-row">
+            <button id="menu-start-button" class="primary xl" type="button">
+              <span class="btn-icon" aria-hidden="true">▶</span>
+              <span id="menu-start-label">Start Ride</span>
+            </button>
+            <button id="menu-resume-button" class="primary ghost" type="button" hidden>Continue Ride</button>
+          </div>
+
+          <div class="menu-actions menu-actions-grid">
+            <button id="menu-garage-button" type="button" data-open-garage>Garage &amp; Rider</button>
+            <button id="menu-settings-button" type="button" data-open-settings>Settings</button>
+            <button id="menu-restart-button" type="button">New Ride</button>
+            <button id="menu-exit-button" type="button">Exit to Desktop</button>
+          </div>
+
+          <div class="menu-tabs" role="tablist" aria-label="Game information">
+            <button class="menu-tab active" type="button" role="tab" data-menu-tab="overview">Bike Spotlight</button>
+            <button class="menu-tab" type="button" role="tab" data-menu-tab="stats">Statistics</button>
+            <button class="menu-tab" type="button" role="tab" data-menu-tab="controls">Controls</button>
+          </div>
+          <div class="menu-footnote">Drag the showcase to orbit · <span class="key">Esc</span> pauses a ride</div>
+        </section>
+
+        <aside class="menu-info glass-surface">
+          <div class="menu-panel" data-menu-panel="overview">
+            <span class="eyebrow">SELECTED MACHINE</span>
+            <h2 id="menu-bike-name">Kawasaki Ninja H2R</h2>
+            <div class="menu-bike-meta">
+              <span id="menu-bike-category" class="chip">Hypersport</span>
+              <span id="menu-bike-gears" class="chip subtle">6-speed</span>
+            </div>
+            <p id="menu-bike-desc" class="menu-bike-desc"></p>
+            <div class="spec-grid">
+              <div><span class="hud-label">REDLINE</span><strong id="menu-bike-redline">13,500</strong><small>rpm</small></div>
+              <div><span class="hud-label">GAUGE MAX</span><strong id="menu-bike-gauge">360</strong><small>km/h</small></div>
+              <div><span class="hud-label">BOOST</span><strong id="menu-bike-boost">1.42×</strong><small>thrust</small></div>
+              <div><span class="hud-label">DRIVE</span><strong id="menu-bike-drive">6</strong><small>gears</small></div>
+            </div>
+            <div class="menu-record-row">
+              <div><span class="hud-label">BEST SCORE</span><strong id="menu-best">0</strong></div>
+              <div><span class="hud-label">LIFETIME</span><strong><span id="menu-lifetime">0.00</span><small> km</small></strong></div>
+            </div>
+          </div>
+
+          <div class="menu-panel" data-menu-panel="stats" hidden>
+            <span class="eyebrow">RIDER RECORD</span>
+            <h2>Statistics</h2>
+            <div class="stat-list">
+              <div><span class="hud-label">BEST SCORE</span><strong id="stat-best">0</strong></div>
+              <div><span class="hud-label">LIFETIME DISTANCE</span><strong><span id="stat-lifetime">0.00</span> km</strong></div>
+              <div><span class="hud-label">LAST / ACTIVE TRIP</span><strong><span id="stat-session">0.00</span> km</strong></div>
+              <div><span class="hud-label">CURRENT MACHINE</span><strong id="stat-bike">Kawasaki Ninja H2R</strong></div>
+              <div><span class="hud-label">GARAGE</span><strong id="stat-garage">6 motorcycles</strong></div>
+              <div><span class="hud-label">GRAPHICS / FRAME RATE</span><strong id="stat-quality">—</strong></div>
+            </div>
+            <p class="menu-bike-desc">Scores and odometer readings are saved on this device after every ride, collision and pause.</p>
+          </div>
+
+          <div class="menu-panel" data-menu-panel="controls" hidden>
+            <span class="eyebrow">KEYBOARD &amp; POINTER</span>
+            <h2>Controls</h2>
+            <div class="control-list">
+              <div><span class="keys"><span class="key">W</span><span class="key">↑</span></span><span>Throttle</span></div>
+              <div><span class="keys"><span class="key">S</span><span class="key">↓</span><span class="key">Space</span></span><span>Brake</span></div>
+              <div><span class="keys"><span class="key">A</span><span class="key">D</span><span class="key">←</span><span class="key">→</span></span><span>Steer / lean</span></div>
+              <div><span class="keys"><span class="key">Shift</span></span><span>Boost (when charged)</span></div>
+              <div><span class="keys"><span class="key">E</span><span class="key">Q</span></span><span>Shift up / down (manual)</span></div>
+              <div><span class="keys"><span class="key">C</span></span><span>Cycle camera (chase / rider / orbit)</span></div>
+              <div><span class="keys"><span class="key">R</span></span><span>Reset orbit camera</span></div>
+              <div><span class="keys"><span class="key">G</span></span><span>Garage &amp; rider</span></div>
+              <div><span class="keys"><span class="key">Z</span><span class="key">X</span></span><span>Left / right indicator</span></div>
+              <div><span class="keys"><span class="key">Esc</span></span><span>Pause / resume</span></div>
+              <div><span class="keys"><span class="key">F11</span></span><span>Toggle fullscreen (desktop app)</span></div>
+            </div>
+            <p class="menu-bike-desc">Touch layout activates automatically on touch screens; gamepads are not supported in this build.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Crash overlay -->
+    <div id="crash-overlay" class="overlay" hidden>
+      <div class="overlay-card crash-card glass-surface">
+        <span class="eyebrow crash-eyebrow">RIDE OVER</span>
+        <h2>That one hurt.</h2>
+        <p id="crash-summary">You lost all three hearts. Here is how the ride went.</p>
+        <div class="crash-stats">
+          <div><span class="hud-label">SCORE</span><strong id="crash-score">0</strong></div>
+          <div><span class="hud-label">DISTANCE</span><strong id="crash-distance">0.00 km</strong></div>
+          <div><span class="hud-label">OVERTAKES</span><strong id="crash-overtakes">0</strong></div>
+          <div><span class="hud-label">NEAR MISS</span><strong id="crash-nearmiss">0</strong></div>
+        </div>
+        <div class="menu-actions">
+          <button id="crash-restart-button" class="primary" type="button">Start a New Ride</button>
+          <button id="crash-continue-button" type="button">Continue (Respawn)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Garage & rider drawer -->
+    <aside id="garage-panel" class="panel garage-panel glass-surface" role="dialog" aria-modal="true" aria-labelledby="garage-title" tabindex="-1" hidden>
+      <header class="panel-header">
+        <div>
+          <span class="eyebrow">GARAGE &amp; RIDER</span>
+          <h2 id="garage-title">Your machine</h2>
+        </div>
+        <button id="close-garage" class="icon-button small" type="button" aria-label="Close garage">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="panel-body">
+        <div id="garage-bike-info" class="garage-bike-info">
+          <span class="eyebrow">SELECTED MACHINE</span>
+          <strong id="garage-bike-name">Kawasaki Ninja H2R</strong>
+          <p id="garage-bike-desc"></p>
+          <div id="garage-bike-specs" class="garage-bike-specs"></div>
+        </div>
+
+        <section class="setting-group">
+          <div class="setting-title">Select motorcycle</div>
+          <div id="bike-list" class="bike-list"></div>
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Mirrors</div>
+          <div class="mirror-row">
+            <span id="mirror-status">Both mirrors intact</span>
+            <button id="repair-mirrors-button" class="wide-button" type="button">Repair Mirrors</button>
+          </div>
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Helmet</div>
+          <label class="select-row" for="helmet-type">
+            <span>Style</span>
+            <select id="helmet-type">
+              <option value="sport">Sport Helmet</option>
+              <option value="full">Full-Face Helmet</option>
+              <option value="open">Open-Face Helmet</option>
+            </select>
+          </label>
+          <label class="select-row" for="helmet-color">
+            <span>Color</span>
+            <select id="helmet-color">
+              <option value="#e9edf2">Pearl White</option>
+              <option value="#1a1d24">Matte Black</option>
+              <option value="#c82333">Racing Red</option>
+              <option value="#28c74e">Kawasaki Green</option>
+              <option value="#e5a928">Gold</option>
+              <option value="#2463a8">Cobalt Blue</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="setting-group">
+          <div class="setting-title">Rider outfit</div>
+          <label class="select-row" for="outfit-type">
+            <span>Style</span>
+            <select id="outfit-type">
+              <option value="sport">Sport Racing Suit</option>
+              <option value="jacket">Riding Jacket</option>
+              <option value="casual">Casual Riding</option>
+            </select>
+          </label>
+          <label class="select-row" for="outfit-color">
+            <span>Color</span>
+            <select id="outfit-color">
+              <option value="#24384c">Slate Navy</option>
+              <option value="#1c1f26">Stealth Black</option>
+              <option value="#8f1e28">Crimson</option>
+              <option value="#235737">Forest Green</option>
+              <option value="#6e4b2a">Tan Leather</option>
+            </select>
+          </label>
+        </section>
+      </div>
+    </aside>
+
+    <div id="notice" role="status" aria-live="polite"></div>
+    <div id="collision-flash" aria-hidden="true"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
